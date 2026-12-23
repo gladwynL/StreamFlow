@@ -3,10 +3,18 @@
 This walkthrough ran end to end on 2026-11-13 UTC, on a fresh clone of commit `b124b76` from GitHub. It used the
 laptop described in [benchmarks](benchmarks/README.md#environment).
 
-- **Screenshots:** every screenshot here was taken from the running application by a browser script (Playwright,
-  1440 × 900 viewport). None is edited, except that the live-stream page was cut to its top 1,100 pixels.
-- **Values:** every value on screen comes from the backend.
+- **Values:** the figures in the text were measured in this run.
 - **Data:** events are synthetic, from the built-in simulator.
+
+### Screenshots
+
+The screenshots were retaken on 2026-12-23, after the dashboard was redesigned. The same steps, with the same settings
+(new seeds for the later runs), were repeated on a clean GitHub Actions runner against the full Compose stack. A script
+recorded the responses of the REST API and the live feed at each step, and the production build of the dashboard was
+then photographed while serving those recorded responses (Playwright, 1440 pixels wide). No value was edited. The
+live-stream page is cut to its top 1,100 pixels.
+
+Because they show the repeat run, times, ids, rates and latencies on screen differ from the figures in the text.
 
 ## 1. Start from a clean clone
 
@@ -95,6 +103,11 @@ The run completed and reconciled **PASS**:
 - 40,000 of 40,000 processed;
 - 0 missing and 0 dead letters;
 - 1 redelivered event suppressed by the ledger (its effects had committed before the kill, its offset had not).
+
+![Overview while the worker is down](screenshots/walkthrough/11-overview-worker-killed.png)
+
+The screenshot is from the repeat run, 20 s after its worker was killed: publishing continues, about 20,000 records wait
+in the topic, and no worker is live. That run also reconciled PASS.
 
 ## 8. Graceful shutdown and restart
 

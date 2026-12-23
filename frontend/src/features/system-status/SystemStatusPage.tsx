@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { KeyValue, Panel } from '../../components/Panel';
+import { TableFrame } from '../../components/ui';
 import { StatusPill } from '../../components/StatusPill';
 import {
   fetchSystemStatus,
@@ -20,10 +21,12 @@ export function SystemStatusPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">System status</h1>
+          <h1 className="font-din text-[26px] leading-tight font-semibold text-ink">
+            System status
+          </h1>
           <p className="mt-1 text-sm text-ink-muted">
             Live checks of Kafka, PostgreSQL and the workers, made by the API on every refresh.
           </p>
@@ -45,7 +48,7 @@ export function SystemStatusPage() {
           {query.isError && (
             <p
               role="alert"
-              className="rounded-lg border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-warn"
+              className="rounded-panel border border-warn-fill bg-[#f7ead3] px-4 py-3 text-sm text-warn"
             >
               The latest refresh failed ({query.error.message}). Showing the result from{' '}
               {formatTime(query.data.checkedAt)}.
@@ -75,7 +78,10 @@ function StatusDetails({ status }: { status: SystemStatus }) {
           }
         >
           <dl>
-            <KeyValue label="Cluster ID" value={status.kafka.clusterId ?? '—'} />
+            <KeyValue
+              label="Cluster ID"
+              value={<span className="font-mono text-[13px]">{status.kafka.clusterId ?? '—'}</span>}
+            />
             <KeyValue label="Brokers" value={status.kafka.brokerCount ?? '—'} />
             <KeyValue label="Topics present" value={countPresent(status.kafka.topics)} />
           </dl>
@@ -132,11 +138,11 @@ function OverallBanner({ status }: { status: SystemStatus }) {
   return (
     <section
       aria-labelledby="overall-heading"
-      className={`rounded-xl border p-5 ${ok ? 'border-ok/30 bg-ok/5' : 'border-warn/40 bg-warn/5'}`}
+      className={`rounded-panel border px-4 py-3.5 ${ok ? 'border-line-strong bg-panel' : 'border-warn-fill bg-[#f7ead3]'}`}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <StatusPill tone={ok ? 'ok' : 'warn'} label={ok ? 'Operational' : 'Degraded'} />
-        <h2 id="overall-heading" className="text-base font-medium text-ink">
+        <h2 id="overall-heading" className="order-first font-din text-xl font-semibold text-ink">
           {ok ? 'All checks passed' : `${status.issues.length} issue(s) need attention`}
         </h2>
       </div>
@@ -153,46 +159,42 @@ function OverallBanner({ status }: { status: SystemStatus }) {
 
 function TopicsTable({ topics }: { topics: TopicStatus[] }) {
   return (
-    <Panel title="Topics">
+    <Panel title="Topics" flush>
       {topics.length === 0 ? (
-        <p className="text-sm text-ink-muted">
+        <p className="p-4 text-sm text-ink-muted">
           Topic state is unavailable while Kafka is unreachable.
         </p>
       ) : (
-        <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left text-sm">
-            <thead className="text-xs text-ink-muted uppercase">
+        <TableFrame label="Topic table">
+          <table className="data-table min-w-[40rem]">
+            <thead>
               <tr>
-                <th scope="col" className="pb-2 font-medium">
-                  Topic
-                </th>
-                <th scope="col" className="pb-2 font-medium">
-                  State
-                </th>
-                <th scope="col" className="pb-2 text-right font-medium">
+                <th scope="col">Topic</th>
+                <th scope="col">State</th>
+                <th scope="col" className="text-right">
                   Partitions
                 </th>
-                <th scope="col" className="pb-2 text-right font-medium">
+                <th scope="col" className="text-right">
                   Replication
                 </th>
-                <th scope="col" className="pb-2 pl-6 font-medium">
-                  Config drift
-                </th>
+                <th scope="col">Config drift</th>
               </tr>
             </thead>
             <tbody>
               {topics.map((topic) => (
-                <tr key={topic.name} className="border-t border-line/60">
-                  <td className="py-2.5 font-mono text-ink">{topic.name}</td>
-                  <td className="py-2.5">
+                <tr key={topic.name}>
+                  <td className="font-mono text-ink">{topic.name}</td>
+                  <td>
                     <StatusPill tone={topicTone(topic)} label={topicLabel(topic)} />
                   </td>
-                  <td className="py-2.5 text-right font-mono">
+                  <td className="reading text-right text-[15px]">
                     {topic.partitions ?? '—'}
                     <span className="text-ink-muted"> / {topic.expectedPartitions}</span>
                   </td>
-                  <td className="py-2.5 text-right font-mono">{topic.replicationFactor ?? '—'}</td>
-                  <td className="py-2.5 pl-6 text-ink-muted">
+                  <td className="reading text-right text-[15px]">
+                    {topic.replicationFactor ?? '—'}
+                  </td>
+                  <td className="text-ink-muted">
                     {topic.configDrift.length === 0
                       ? 'None'
                       : topic.configDrift
@@ -203,7 +205,7 @@ function TopicsTable({ topics }: { topics: TopicStatus[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableFrame>
       )}
     </Panel>
   );
@@ -211,49 +213,43 @@ function TopicsTable({ topics }: { topics: TopicStatus[] }) {
 
 function WorkersTable({ workers, checkedAt }: { workers: WorkerStatus[]; checkedAt: string }) {
   return (
-    <Panel title="Worker heartbeats">
+    <Panel title="Worker heartbeats" flush>
       {workers.length === 0 ? (
-        <p className="text-sm text-ink-muted">No worker has reported in the last 10 minutes.</p>
+        <p className="p-4 text-sm text-ink-muted">No worker has reported in the last 10 minutes.</p>
       ) : (
-        <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-left text-sm">
-            <thead className="text-xs text-ink-muted uppercase">
+        <TableFrame label="Worker table">
+          <table className="data-table min-w-[40rem]">
+            <thead>
               <tr>
-                <th scope="col" className="pb-2 font-medium">
-                  Worker
-                </th>
-                <th scope="col" className="pb-2 font-medium">
-                  Host
-                </th>
-                <th scope="col" className="pb-2 font-medium">
-                  State
-                </th>
-                <th scope="col" className="pb-2 text-right font-medium">
+                <th scope="col">Worker</th>
+                <th scope="col">Host</th>
+                <th scope="col">State</th>
+                <th scope="col" className="text-right">
                   Last heartbeat
                 </th>
               </tr>
             </thead>
             <tbody>
               {workers.map((worker) => (
-                <tr key={worker.workerId} className="border-t border-line/60">
-                  <td className="py-2.5 font-mono text-ink" title={worker.workerId}>
+                <tr key={worker.workerId}>
+                  <td className="font-mono text-ink" title={worker.workerId}>
                     {shortId(worker.workerId)}
                   </td>
-                  <td className="py-2.5 font-mono text-ink-muted">{worker.host}</td>
-                  <td className="py-2.5">
+                  <td className="font-mono text-ink-muted">{worker.host}</td>
+                  <td>
                     <StatusPill
                       tone={worker.live ? 'ok' : 'neutral'}
                       label={worker.live ? 'Live' : 'Stale'}
                     />
                   </td>
-                  <td className="py-2.5 text-right text-ink-muted">
+                  <td className="text-right text-ink-muted">
                     {formatAge(worker.lastSeenAt, new Date(checkedAt))}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TableFrame>
       )}
     </Panel>
   );
@@ -262,10 +258,10 @@ function WorkersTable({ workers, checkedAt }: { workers: WorkerStatus[]; checked
 function LoadingState() {
   return (
     <div aria-busy="true" aria-label="Loading system status" className="space-y-4">
-      <div className="h-16 animate-pulse rounded-xl bg-panel" />
+      <div className="h-16 animate-pulse rounded-panel bg-panel" />
       <div className="grid gap-4 md:grid-cols-3">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="h-36 animate-pulse rounded-xl bg-panel" />
+          <div key={i} className="h-36 animate-pulse rounded-panel bg-panel" />
         ))}
       </div>
     </div>
@@ -274,14 +270,12 @@ function LoadingState() {
 
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div role="alert" className="rounded-xl border border-bad/40 bg-bad/5 p-6">
-      <h2 className="text-base font-medium text-ink">Could not reach the StreamFlow API</h2>
+    <div role="alert" className="rounded-panel border border-bad bg-panel p-5">
+      <h2 className="font-din text-xl font-semibold text-ink">
+        Could not reach the StreamFlow API
+      </h2>
       <p className="mt-1 text-sm text-ink-muted">{message}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-4 rounded-lg border border-line bg-panel-raised px-3 py-1.5 text-sm font-medium text-ink hover:border-accent"
-      >
+      <button type="button" onClick={onRetry} className="btn-secondary mt-4">
         Try again
       </button>
     </div>

@@ -12,8 +12,8 @@ data nobody has read. Each of these is reproduced by an automated test against r
 
 ![Overview during a 1,000 events/s run](docs/screenshots/walkthrough/02-overview-during-run.png)
 
-<sub>Real screenshot from the [local walkthrough](docs/walkthrough.md): a seeded synthetic run at 1,000 events/s,
-one worker. All values come from the backend.</sub>
+<sub>The production dashboard showing a seeded synthetic run at 1,000 events/s with one worker. All values are recorded
+backend responses from a repeat of the [walkthrough](docs/walkthrough.md#screenshots).</sub>
 
 ## Highlights
 
@@ -135,10 +135,11 @@ matrix runs reconciled exactly. They describe this machine, not production capac
 | | |
 |---|---|
 | ![Kafka & processing](docs/screenshots/walkthrough/04-kafka-processing.png) Partitions, owners, lag and retention headroom | ![Analytics](docs/screenshots/walkthrough/06-analytics.png) Analytics from per-minute aggregates |
+| ![Worker killed](docs/screenshots/walkthrough/11-overview-worker-killed.png) Worker killed mid-run: publishing continues, the topic fills, nothing is processed | ![Live stream](docs/screenshots/walkthrough/03-live-stream.png) Newest events, with the partition each one travelled through |
 | ![Dead letters](docs/screenshots/walkthrough/08-dead-letters.png) Dead letters from a controlled fault, with provenance | ![Reconciled after replay](docs/screenshots/walkthrough/10-reconciled-after-replay.png) Replayed, then reconciled: PASS |
 
-Every screenshot comes from the [walkthrough](docs/walkthrough.md) of a fresh clone. Events are synthetic and
-labelled as such in the UI.
+The screenshots follow the steps of the [walkthrough](docs/walkthrough.md), which also explains
+[how they were captured](docs/walkthrough.md#screenshots). Events are synthetic and labelled as such in the UI.
 
 ## Run it locally
 

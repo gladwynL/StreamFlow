@@ -3,12 +3,14 @@ import { useState } from 'react';
 import { api } from '../../api/endpoints';
 import { EVENT_TYPES, type DeadLetterRow, type LiveSnapshot } from '../../api/types';
 import { Modal } from '../../components/Modal';
+import { StatusPill, type Tone } from '../../components/StatusPill';
 import {
   EmptyState,
   ErrorState,
   LoadingState,
   PageHeader,
   SyntheticBadge,
+  TableFrame,
 } from '../../components/ui';
 import { useLive } from '../../live/liveContext';
 import { LiveGate } from '../../live/LiveGate';
@@ -23,14 +25,14 @@ interface StreamState {
 
 export function LiveStreamPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="Live event stream"
         description={
           <>
             The newest processed events and dead letters, pushed every second. At high throughput
             each push carries the 20 newest events, so this view samples the stream; every event is
-            in the event store. <SyntheticBadge className="align-middle" />
+            in the event store. <SyntheticBadge className="align-baseline" />
           </>
         }
       />
@@ -58,6 +60,10 @@ function Stream({ snapshot }: { snapshot: LiveSnapshot }) {
   const [statusFilter, setStatusFilter] = useState<'' | StreamStatus>('');
   const [selected, setSelected] = useState<StreamItem | null>(null);
 
+  const lanes = Math.max(
+    snapshot.kafka.partitions?.length ?? 0,
+    ...state.items.map((i) => (i.event?.kafkaPartition ?? i.deadLetter?.sourcePartition ?? 0) + 1),
+  );
   const paused = state.frozen !== null;
   const shown = (state.frozen ?? state.items).filter(
     (item) =>
@@ -69,8 +75,8 @@ function Stream({ snapshot }: { snapshot: LiveSnapshot }) {
     : 0;
 
   return (
-    <>
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-panel p-4">
+    <div className="panel overflow-hidden">
+      <div className="grid grid-cols-2 items-end gap-3 border-b border-line p-4 sm:flex sm:flex-wrap">
         <label className="text-sm">
           <span className="text-ink-muted">Event type</span>
           <select value={type} onChange={(e) => setType(e.target.value)} className="field">
@@ -103,7 +109,7 @@ function Stream({ snapshot }: { snapshot: LiveSnapshot }) {
         >
           {paused ? 'Resume' : 'Pause'}
         </button>
-        <p className="ml-auto text-xs text-ink-muted" aria-live="polite">
+        <p className="self-center text-sm text-ink-muted sm:ml-auto" aria-live="polite">
           {paused
             ? `Paused · ${newWhilePaused} new rows waiting`
             : status === 'live'
@@ -113,53 +119,50 @@ function Stream({ snapshot }: { snapshot: LiveSnapshot }) {
       </div>
 
       {shown.length === 0 ? (
-        <EmptyState title="No events yet">
-          Nothing matches these filters in the recent stream. Start a run on the Simulations page.
-        </EmptyState>
+        <div className="p-4">
+          <EmptyState title="No events yet">
+            Nothing matches these filters in the recent stream. Start a run on the Simulations page.
+          </EmptyState>
+        </div>
       ) : (
-        <div className="relative overflow-x-auto rounded-xl border border-line bg-panel">
-          <table className="w-full min-w-[720px] text-left text-sm">
+        <TableFrame label="Event table">
+          <table className="data-table min-w-[760px]">
             <caption className="sr-only">Recent events and dead letters, newest first</caption>
-            <thead className="border-b border-line text-xs text-ink-muted">
+            <thead>
               <tr>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Time
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Status
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Type
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Event
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Partition · offset
-                </th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">
+                <th scope="col">Time</th>
+                <th scope="col">Status</th>
+                <th scope="col">Type</th>
+                <th scope="col">Event</th>
+                <th scope="col">Partition · offset</th>
+                <th scope="col" className="text-right">
                   Latency
                 </th>
               </tr>
             </thead>
             <tbody>
               {shown.map((item) => (
-                <StreamRow key={item.key} item={item} onOpen={() => setSelected(item)} />
+                <StreamRow
+                  key={item.key}
+                  item={item}
+                  lanes={lanes}
+                  onOpen={() => setSelected(item)}
+                />
               ))}
             </tbody>
           </table>
-        </div>
+        </TableFrame>
       )}
 
       <DetailDialog item={selected} onClose={() => setSelected(null)} />
-    </>
+    </div>
   );
 }
 
-const statusStyle: Record<StreamStatus, string> = {
-  PROCESSED: 'text-ok',
-  REPLAYED: 'text-accent',
-  DEAD_LETTERED: 'text-bad',
+const statusTone: Record<StreamStatus, Tone> = {
+  PROCESSED: 'ok',
+  REPLAYED: 'neutral',
+  DEAD_LETTERED: 'bad',
 };
 const statusLabel: Record<StreamStatus, string> = {
   PROCESSED: 'Processed',
@@ -167,34 +170,61 @@ const statusLabel: Record<StreamStatus, string> = {
   DEAD_LETTERED: 'Dead-lettered',
 };
 
-function StreamRow({ item, onOpen }: { item: StreamItem; onOpen: () => void }) {
+/** Which partition the record travelled through: one track per partition, continuous down the table. */
+function Lane({ partition, count }: { partition: number; count: number }) {
+  return (
+    <span aria-hidden="true" className="absolute inset-y-0 left-4 flex">
+      {Array.from({ length: count }, (_, i) => (
+        <span key={i} className="relative w-3">
+          <span className="absolute inset-y-0 left-1/2 w-px bg-line-strong/50" />
+          {i === partition && (
+            <span className="absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2 bg-ink" />
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function StreamRow({
+  item,
+  lanes,
+  onOpen,
+}: {
+  item: StreamItem;
+  lanes: number;
+  onOpen: () => void;
+}) {
   const e = item.event;
   const d = item.deadLetter;
   return (
-    <tr className="border-t border-line/60 hover:bg-panel-raised">
-      <td className="tabular px-4 py-2 font-mono text-xs text-ink-muted">{formatTime(item.at)}</td>
-      <td className={`px-4 py-2 text-xs font-medium ${statusStyle[item.status]}`}>
-        {statusLabel[item.status]}
+    <tr>
+      <td className="reading text-[15px] text-ink-muted">{formatTime(item.at)}</td>
+      <td>
+        <StatusPill tone={statusTone[item.status]} label={statusLabel[item.status]} />
       </td>
-      <td className="px-4 py-2 text-ink">
-        {e ? humanize(e.eventType) : humanize(d?.failureCategory ?? '')}
-      </td>
-      <td className="px-4 py-2">
+      <td className="text-ink">{e ? humanize(e.eventType) : humanize(d?.failureCategory ?? '')}</td>
+      <td>
         <button
           type="button"
           onClick={onOpen}
-          className="font-mono text-xs text-accent underline-offset-2 hover:underline"
+          className="text-link cursor-pointer font-mono text-xs"
           aria-label={`Details of ${e ? `event ${e.eventId}` : `dead letter ${d?.id}`}`}
         >
-          {e ? shortId(e.eventId) : `#${d?.id}`}
+          {/* Event ids are time-ordered (UUIDv7): neighbours share the first block, so show the last one. */}
+          {e ? e.eventId.split('-').at(-1) : `#${d?.id}`}
         </button>
       </td>
-      <td className="tabular px-4 py-2 font-mono text-xs text-ink-muted">
+      <td
+        className="reading relative text-[15px] text-ink"
+        style={{ paddingLeft: `${lanes * 0.75 + 1.75}rem` }}
+      >
+        <Lane partition={(e ? e.kafkaPartition : d?.sourcePartition) ?? 0} count={lanes} />
         {e
           ? `${e.kafkaPartition} · ${e.kafkaOffset}`
           : `${d?.sourcePartition} · ${d?.sourceOffset}`}
       </td>
-      <td className="tabular px-4 py-2 text-right font-mono text-xs text-ink">
+      <td className="reading text-right text-[15px] text-ink">
         {e ? `${formatCount(e.latencyMillis)} ms` : '—'}
       </td>
     </tr>
@@ -218,7 +248,7 @@ function EventDetailView({ eventId, onClose }: { eventId: string; onClose: () =>
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4">
-        <h2 id="stream-detail-title" className="text-base font-semibold text-ink">
+        <h2 id="stream-detail-title" className="font-din text-xl font-semibold text-ink">
           Event <span className="font-mono text-sm">{eventId}</span>
         </h2>
         <button type="button" className="btn-secondary" onClick={onClose}>
@@ -264,7 +294,7 @@ function EventDetailView({ eventId, onClose }: { eventId: string; onClose: () =>
           )}
           <div>
             <p className="mb-1 text-xs text-ink-muted">Payload (synthetic)</p>
-            <pre className="max-h-72 overflow-auto rounded-lg bg-canvas p-3 font-mono text-xs text-ink">
+            <pre className="max-h-72 overflow-auto border border-line bg-panel-raised p-3 font-mono text-xs text-ink">
               {JSON.stringify(query.data.payload, null, 2)}
             </pre>
           </div>
@@ -278,7 +308,7 @@ function DeadLetterBrief({ row, onClose }: { row: DeadLetterRow; onClose: () => 
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4">
-        <h2 id="stream-detail-title" className="text-base font-semibold text-ink">
+        <h2 id="stream-detail-title" className="font-din text-xl font-semibold text-ink">
           Dead letter #{row.id}
         </h2>
         <button type="button" className="btn-secondary" onClick={onClose}>
@@ -295,7 +325,7 @@ function DeadLetterBrief({ row, onClose }: { row: DeadLetterRow; onClose: () => 
         <Field label="Dead-lettered" value={new Date(row.deadLetteredAt).toISOString()} />
         <Field label="Event" value={row.eventId ?? 'none (unparseable record)'} />
       </dl>
-      <p className="rounded-lg bg-canvas p-3 font-mono text-xs text-ink">
+      <p className="border border-line bg-panel-raised p-3 font-mono text-xs text-ink">
         {row.errorMessage ?? 'No message'}
       </p>
       <p className="text-sm text-ink-muted">Replay or discard it on the Dead letters page.</p>

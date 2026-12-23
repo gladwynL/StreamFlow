@@ -1,26 +1,33 @@
 export type Tone = 'ok' | 'warn' | 'bad' | 'neutral';
 
-const toneClasses: Record<Tone, string> = {
-  ok: 'border-ok/40 bg-ok/10 text-ok',
-  warn: 'border-warn/40 bg-warn/10 text-warn',
-  bad: 'border-bad/40 bg-bad/10 text-bad',
-  neutral: 'border-line bg-panel-raised text-ink-muted',
+const textClasses: Record<Tone, string> = {
+  ok: 'text-ink',
+  warn: 'text-warn',
+  bad: 'text-bad',
+  neutral: 'text-ink-muted',
 };
 
-const dotClasses: Record<Tone, string> = {
-  ok: 'bg-ok',
-  warn: 'bg-warn',
-  bad: 'bg-bad',
-  neutral: 'bg-ink-muted',
-};
+/** One shape per state, so the state also reads without colour. */
+function Mark({ tone }: { tone: Tone }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 shrink-0">
+      {tone === 'ok' && <circle cx="6" cy="6" r="4.5" fill="var(--color-accent)" />}
+      {tone === 'warn' && <path d="M6 1 11.5 11H.5Z" fill="var(--color-warn-fill)" />}
+      {tone === 'bad' && <path d="M6 .5 11.5 6 6 11.5.5 6Z" fill="var(--color-bad)" />}
+      {tone === 'neutral' && (
+        <circle cx="6" cy="6" r="4" fill="none" stroke="var(--color-line-strong)" strokeWidth="2" />
+      )}
+    </svg>
+  );
+}
 
-/** A status label. The text carries the meaning; colour only reinforces it. */
+/** A status label. The text carries the meaning; shape and colour reinforce it. */
 export function StatusPill({ tone, label }: { tone: Tone; label: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${toneClasses[tone]}`}
+      className={`inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap ${textClasses[tone]}`}
     >
-      <span aria-hidden="true" className={`size-1.5 rounded-full ${dotClasses[tone]}`} />
+      <Mark tone={tone} />
       {label}
     </span>
   );

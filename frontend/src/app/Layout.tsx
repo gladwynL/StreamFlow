@@ -1,84 +1,88 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink } from 'react-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { NavLink, useLocation } from 'react-router';
 import { NAV } from './nav';
+import { Logo } from '../components/Logo';
 import { useLive } from '../live/liveContext';
 import type { FeedStatus } from '../live/useLiveFeed';
 import { useOperator } from '../security/operatorContext';
 
 export function Layout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="min-h-screen lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)]">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-20 focus:rounded-md focus:bg-panel-raised focus:px-3 focus:py-2 focus:text-sm"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20 focus:rounded-panel focus:border focus:border-ink focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-semibold"
       >
         Skip to content
       </a>
-      <header className="sticky top-0 z-10 border-b border-line bg-canvas/85 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Logo />
-            <span className="text-base font-semibold tracking-tight text-ink">StreamFlow</span>
-            <span className="rounded border border-line px-1.5 py-0.5 text-[11px] text-ink-muted">
-              local
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <ConnectionBadge />
-            <OperatorBadge />
-          </div>
+      <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 border-b border-line-strong bg-rail px-4 sm:px-6 lg:h-screen lg:flex-col lg:flex-nowrap lg:items-stretch lg:border-r lg:border-b-0 lg:px-0">
+        <div className="flex h-13 items-center gap-2 lg:h-auto lg:px-5 lg:pt-6 lg:pb-7">
+          <Logo />
+          <span className="font-din text-xl font-semibold">StreamFlow</span>
+          <span className="mt-1 text-xs text-ink-muted max-sm:sr-only">local</span>
         </div>
-        <nav aria-label="Primary" className="mx-auto max-w-7xl overflow-x-auto px-2 sm:px-4">
-          <ul className="flex min-w-max gap-1 pb-2">
-            {NAV.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    `block rounded-md px-3 py-1.5 text-sm whitespace-nowrap ${
-                      isActive
-                        ? 'bg-panel-raised font-medium text-ink shadow-[inset_0_-2px_0_var(--color-accent)]'
-                        : 'text-ink-muted hover:bg-panel hover:text-ink'
-                    }`
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <div className="ml-auto flex h-13 items-center gap-3 lg:order-3 lg:mt-auto lg:ml-0 lg:h-auto lg:flex-col lg:items-stretch lg:border-t lg:border-line-strong/50 lg:px-5 lg:py-5">
+          <ConnectionBadge />
+          <OperatorBadge />
+        </div>
+        <PrimaryNav />
       </header>
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
-        {children}
-      </main>
-      <footer className="border-t border-line">
-        <p className="mx-auto max-w-7xl px-4 py-4 text-xs text-ink-muted sm:px-6">
-          Every value shown is measured by the StreamFlow backend from Kafka and PostgreSQL. Events
-          come from the built-in simulator and are synthetic. A dash (—) means a value could not be
-          measured.
-        </p>
-      </footer>
+      <div className="flex min-w-0 flex-col max-lg:min-h-[calc(100vh-6rem)]">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-10 outline-none sm:px-6 lg:px-8 lg:pt-7"
+        >
+          {children}
+        </main>
+        <footer className="border-t border-line-strong/40">
+          <p className="mx-auto max-w-[1400px] px-4 py-4 text-xs text-ink-muted sm:px-6 lg:px-8">
+            Every value shown is measured by the StreamFlow backend from Kafka and PostgreSQL.
+            Events come from the built-in simulator and are synthetic. A dash (—) means a value
+            could not be measured.
+          </p>
+        </footer>
+      </div>
     </div>
   );
 }
 
-function Logo() {
+function PrimaryNav() {
+  const nav = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  // On narrow screens the sections scroll sideways; keep the current one in view.
+  useEffect(() => {
+    const current = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav.current && current) {
+      nav.current.scrollLeft = current.offsetLeft - nav.current.clientWidth / 3;
+    }
+  }, [pathname]);
   return (
-    <svg aria-hidden="true" viewBox="0 0 32 32" className="size-7">
-      <rect width="32" height="32" rx="8" fill="#191d26" />
-      <path
-        d="M5 11h9l4 10h9"
-        fill="none"
-        stroke="#5eead4"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path d="M5 21h6" fill="none" stroke="#3987e5" strokeWidth="2.6" strokeLinecap="round" />
-      <circle cx="24" cy="11" r="2.4" fill="#c4b5fd" />
-    </svg>
+    <nav
+      ref={nav}
+      aria-label="Primary"
+      className="nav-scroll relative -mx-4 w-[calc(100%+2rem)] overflow-x-auto px-4 sm:-mx-6 sm:w-[calc(100%+3rem)] sm:px-6 lg:order-2 lg:mx-0 lg:w-auto lg:overflow-visible lg:px-0"
+    >
+      <ul className="flex min-w-max lg:min-w-0 lg:flex-col">
+        {NAV.map((item) => (
+          <li key={item.to}>
+            <NavLink
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `flex h-10 items-center border-b-4 px-3 text-sm whitespace-nowrap transition-colors duration-100 focus-visible:-outline-offset-3 lg:border-b-0 lg:border-l-6 lg:px-3.5 ${
+                  isActive
+                    ? 'border-accent font-semibold text-ink lg:-mr-px lg:bg-canvas'
+                    : 'border-transparent text-ink-muted hover:border-line-strong hover:text-ink'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -89,6 +93,13 @@ const statusText: Record<FeedStatus, string> = {
   reconnecting: 'Reconnecting',
 };
 
+const statusDot: Record<FeedStatus, string> = {
+  connecting: 'bg-line-strong',
+  live: 'live-dot bg-accent',
+  stale: 'bg-warn-fill',
+  reconnecting: 'bg-bad',
+};
+
 export function ConnectionBadge() {
   const { status, receivedAt } = useLive();
   const [now, setNow] = useState(() => Date.now());
@@ -97,28 +108,17 @@ export function ConnectionBadge() {
     return () => clearInterval(timer);
   }, []);
   const age = receivedAt === null ? null : Math.max(0, Math.round((now - receivedAt) / 1000));
-  const tone =
-    status === 'live'
-      ? 'border-ok/40 text-ok'
-      : status === 'stale'
-        ? 'border-warn/40 text-warn'
-        : status === 'reconnecting'
-          ? 'border-bad/40 text-bad'
-          : 'border-line text-ink-muted';
   return (
     <span
       role="status"
       aria-live="polite"
-      className={`inline-flex items-center gap-2 rounded-full border bg-panel px-2.5 py-1 text-xs font-medium ${tone}`}
+      className="inline-flex flex-wrap items-center gap-x-2 text-sm font-semibold"
       title="Live feed: one snapshot per second over WebSocket"
     >
-      <span
-        aria-hidden="true"
-        className={`size-1.5 rounded-full ${status === 'live' ? 'live-dot bg-ok' : 'bg-current'}`}
-      />
+      <span aria-hidden="true" className={`size-2.5 rounded-full ${statusDot[status]}`} />
       {statusText[status]}
       {status !== 'live' && age !== null && (
-        <span className="text-ink-faint">· last data {age}s ago</span>
+        <span className="font-normal text-ink-muted max-sm:sr-only">· last data {age}s ago</span>
       )}
     </span>
   );
@@ -126,11 +126,13 @@ export function ConnectionBadge() {
 
 function OperatorBadge() {
   const { unlocked, lock, requireKey } = useOperator();
+  const base =
+    'inline-flex h-8 cursor-pointer items-center justify-center rounded-panel border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-100';
   return unlocked ? (
     <button
       type="button"
       onClick={lock}
-      className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-2.5 py-1 text-xs font-medium text-accent"
+      className={`${base} border-ink bg-ink text-white hover:bg-accent-strong`}
     >
       Operator unlocked · Lock
     </button>
@@ -138,7 +140,7 @@ function OperatorBadge() {
     <button
       type="button"
       onClick={() => void requireKey()}
-      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-medium text-ink-muted hover:text-ink"
+      className={`${base} border-line-strong bg-panel text-ink hover:border-ink hover:bg-white`}
     >
       Read-only · Unlock
     </button>

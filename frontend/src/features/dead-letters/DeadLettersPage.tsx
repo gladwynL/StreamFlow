@@ -4,7 +4,14 @@ import { api } from '../../api/endpoints';
 import { DEAD_LETTER_STATUSES, type DeadLetterSummary, type ReplayResult } from '../../api/types';
 import { ConfirmDialog, Modal } from '../../components/Modal';
 import { StatusPill, type Tone } from '../../components/StatusPill';
-import { EmptyState, ErrorState, LoadingState, Notice, PageHeader } from '../../components/ui';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  Notice,
+  PageHeader,
+  TableFrame,
+} from '../../components/ui';
 import { useLive } from '../../live/liveContext';
 import { formatAge, formatCount, formatDateTime, humanize, shortId } from '../../lib/format';
 import { useOperatorAction } from '../../security/useOperatorAction';
@@ -81,18 +88,18 @@ export function DeadLettersPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="Dead letters"
         description="Records that could not be processed, stored with their provenance and failure. Replay republishes the original event (deduplicated by event id); discard closes it permanently. Both require the operator key."
       />
 
       {snapshot?.deadLetters && (
-        <ul aria-label="Dead letters by status" className="flex flex-wrap gap-2">
+        <ul aria-label="Dead letters by status" className="cells grid-cols-2 sm:grid-cols-5">
           {DEAD_LETTER_STATUSES.map((s) => (
-            <li key={s} className="rounded-lg border border-line bg-panel px-3 py-1.5 text-sm">
-              <span className="text-ink-muted">{humanize(s)}</span>{' '}
-              <span className="tabular font-mono text-ink">
+            <li key={s} className="px-4 py-2.5 max-sm:last:col-span-2">
+              <span className="text-[13px] font-semibold text-ink-muted">{humanize(s)}</span>{' '}
+              <span className="reading block text-2xl leading-tight text-ink">
                 {formatCount(snapshot.deadLetters?.[s] ?? 0)}
               </span>
             </li>
@@ -106,7 +113,7 @@ export function DeadLettersPage() {
             <span role="status">{message}</span>
             <button
               type="button"
-              className="text-xs text-ink-muted hover:text-ink"
+              className="text-link cursor-pointer text-xs"
               onClick={() => setMessage(null)}
             >
               Dismiss
@@ -116,7 +123,7 @@ export function DeadLettersPage() {
       )}
       {results && <ReplayResults results={results} onDismiss={() => setResults(null)} />}
 
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-line bg-panel p-4">
+      <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm">
           <span className="text-ink-muted">Status</span>
           <select value={status} onChange={(e) => changeStatus(e.target.value)} className="field">
@@ -151,33 +158,21 @@ export function DeadLettersPage() {
         </EmptyState>
       )}
       {rows.length > 0 && (
-        <div className="relative overflow-x-auto rounded-xl border border-line bg-panel">
-          <table className="w-full min-w-[900px] text-left text-sm">
+        <TableFrame label="Dead letter table" className="panel">
+          <table className="data-table min-w-[960px]">
             <caption className="sr-only">Dead letters, newest first</caption>
-            <thead className="border-b border-line text-xs text-ink-muted">
+            <thead>
               <tr>
-                <th scope="col" className="w-10 px-4 py-2">
+                <th scope="col" className="w-10">
                   <span className="sr-only">Select</span>
                 </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Id
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Category
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Status
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Provenance
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Dead-lettered
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Eligibility
-                </th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">
+                <th scope="col">Id</th>
+                <th scope="col">Category</th>
+                <th scope="col">Status</th>
+                <th scope="col">Provenance</th>
+                <th scope="col">Dead-lettered</th>
+                <th scope="col">Eligibility</th>
+                <th scope="col" className="text-right">
                   Actions
                 </th>
               </tr>
@@ -187,11 +182,8 @@ export function DeadLettersPage() {
                 const e = eligibility(d);
                 const canDiscard = d.status === 'PENDING' || d.status === 'EXPIRED';
                 return (
-                  <tr
-                    key={d.id}
-                    className="border-t border-line/60 align-top hover:bg-panel-raised"
-                  >
-                    <td className="px-4 py-2.5">
+                  <tr key={d.id} className="align-top">
+                    <td>
                       <input
                         type="checkbox"
                         className="size-4 accent-[var(--color-accent)]"
@@ -201,8 +193,8 @@ export function DeadLettersPage() {
                         onChange={() => toggle(d.id)}
                       />
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-ink">#{d.id}</td>
-                    <td className="px-4 py-2.5">
+                    <td className="reading text-[15px] text-ink">#{d.id}</td>
+                    <td>
                       <p className="text-ink">{humanize(d.failureCategory)}</p>
                       <p
                         className="max-w-[18rem] truncate text-xs text-ink-muted"
@@ -211,7 +203,7 @@ export function DeadLettersPage() {
                         {d.errorMessage ?? '—'}
                       </p>
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td>
                       <StatusPill
                         tone={statusTone[d.status] ?? 'neutral'}
                         label={humanize(d.status)}
@@ -220,27 +212,24 @@ export function DeadLettersPage() {
                         <p className="mt-1 text-xs text-ink-muted">replayed {d.replayCount}×</p>
                       )}
                     </td>
-                    <td className="px-4 py-2.5 font-mono text-xs text-ink-muted">
+                    <td className="font-mono text-xs text-ink-muted">
                       <p>
                         {d.sourceTopic} [{d.sourcePartition}] @ {d.sourceOffset}
                       </p>
                       <p>{d.runId ? `run ${shortId(d.runId)} #${d.runSeq}` : 'no run'}</p>
                     </td>
-                    <td
-                      className="px-4 py-2.5 text-xs text-ink-muted"
-                      title={formatDateTime(d.deadLetteredAt)}
-                    >
+                    <td className="text-xs text-ink-muted" title={formatDateTime(d.deadLetteredAt)}>
                       {formatAge(d.deadLetteredAt)}
                     </td>
                     <td
-                      className={`px-4 py-2.5 text-xs ${e.replayable ? 'text-ok' : 'text-ink-muted'}`}
+                      className={`text-xs ${e.replayable ? 'font-semibold text-ink' : 'text-ink-muted'}`}
                     >
                       {e.reason}
                     </td>
-                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                    <td className="text-right whitespace-nowrap">
                       <button
                         type="button"
-                        className="btn-secondary px-2.5 py-1 text-xs"
+                        className="btn-secondary btn-small"
                         onClick={() => setDetails(d.id)}
                       >
                         Details
@@ -248,7 +237,7 @@ export function DeadLettersPage() {
                       {canDiscard && (
                         <button
                           type="button"
-                          className="btn-secondary px-2.5 py-1 text-xs text-bad"
+                          className="btn-secondary btn-small text-bad"
                           onClick={() => setDiscarding(d)}
                           aria-label={`Discard dead letter ${d.id}`}
                         >
@@ -261,7 +250,7 @@ export function DeadLettersPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableFrame>
       )}
 
       <nav aria-label="Dead letter pages" className="flex items-center justify-between">
@@ -343,12 +332,15 @@ const outcomeText: Record<string, string> = {
 function ReplayResults({ results, onDismiss }: { results: ReplayResult[]; onDismiss: () => void }) {
   const replayed = results.filter((r) => r.outcome === 'REPLAYED').length;
   return (
-    <div role="status" className="rounded-lg border border-accent/30 bg-accent/5 px-4 py-3 text-sm">
+    <div
+      role="status"
+      className="rounded-panel border border-line-strong bg-panel px-4 py-3 text-sm"
+    >
       <div className="flex items-start justify-between gap-3">
         <p className="text-ink">
           Replay finished: {replayed} of {results.length} republished.
         </p>
-        <button type="button" className="text-xs text-ink-muted hover:text-ink" onClick={onDismiss}>
+        <button type="button" className="text-link cursor-pointer text-xs" onClick={onDismiss}>
           Dismiss
         </button>
       </div>
@@ -375,7 +367,7 @@ function DetailsDialog({ id, onClose }: { id: number | null; onClose: () => void
     <Modal open={id !== null} onCancel={onClose} labelledBy="dl-detail-title" wide>
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-4">
-          <h2 id="dl-detail-title" className="text-base font-semibold text-ink">
+          <h2 id="dl-detail-title" className="font-din text-xl font-semibold text-ink">
             Dead letter #{id}
           </h2>
           <button type="button" className="btn-secondary" onClick={onClose}>
@@ -403,20 +395,20 @@ function DetailsDialog({ id, onClose }: { id: number | null; onClose: () => void
               <Item label="Replays">{`${d.summary.replayCount}${d.replayedAt ? ` · last ${formatDateTime(d.replayedAt)}` : ''}`}</Item>
               {d.discardReason && <Item label="Discard reason">{d.discardReason}</Item>}
             </dl>
-            <p className="rounded-lg bg-canvas p-3 font-mono text-xs break-words text-ink">
+            <p className="border border-line bg-panel-raised p-3 font-mono text-xs break-words text-ink">
               {d.summary.errorMessage ?? 'No message'}
             </p>
             <div>
               <p className="mb-1 text-xs text-ink-muted">
                 Payload ({formatCount(d.payloadBytes)} bytes, first 4 KiB)
               </p>
-              <pre className="max-h-60 overflow-auto rounded-lg bg-canvas p-3 font-mono text-xs break-all whitespace-pre-wrap text-ink">
+              <pre className="max-h-60 overflow-auto border border-line bg-panel-raised p-3 font-mono text-xs break-all whitespace-pre-wrap text-ink">
                 {d.payloadText ?? `base64:${d.payloadBase64 ?? ''}`}
               </pre>
             </div>
             <div>
               <p className="mb-1 text-xs text-ink-muted">Kafka headers</p>
-              <pre className="max-h-40 overflow-auto rounded-lg bg-canvas p-3 font-mono text-xs text-ink">
+              <pre className="max-h-40 overflow-auto border border-line bg-panel-raised p-3 font-mono text-xs text-ink">
                 {JSON.stringify(d.headers, null, 2)}
               </pre>
             </div>
