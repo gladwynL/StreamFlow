@@ -99,7 +99,7 @@ function UnlockDialog({ open, onDone }: { open: boolean; onDone: (key: string | 
     <Modal open={open} onCancel={cancel} labelledBy="unlock-title">
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <h2 id="unlock-title" className="text-base font-semibold text-ink">
+          <h2 id="unlock-title" className="font-din text-xl font-semibold text-ink">
             Unlock operator actions
           </h2>
           <p className="mt-1 text-sm text-ink-muted">
@@ -117,7 +117,7 @@ function UnlockDialog({ open, onDone }: { open: boolean; onDone: (key: string | 
             required
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 font-mono text-sm text-ink"
+            className="field font-mono"
           />
         </label>
         <div className="flex justify-end gap-2">

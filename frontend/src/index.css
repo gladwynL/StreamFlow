@@ -1,36 +1,49 @@
 @import 'tailwindcss';
 
 /*
- * StreamFlow "graphite" theme: a near-black graphite canvas, hairline borders, teal signal accent, tabular
- * monospace numerals for every measurement. Chart series colours are validated against the panel surface
- * (dataviz validator: CVD and contrast checks pass on #12151c).
+ * StreamFlow "control room" theme. The product moves records through a pipeline, so the interface borrows from
+ * mid-century process control rooms: seafoam enamel panels, black DIN lettering, and the pipeline drawn as pipework.
+ * Cobalt means flow and nothing else; amber and red are reserved for abnormal states. Normal states stay neutral.
+ *
+ * Chart series colours pass the dataviz validator on the panel surface (#f6faf6). Multi-series charts also separate
+ * their lines by dash pattern, legend and data table, so identity never depends on colour alone.
  */
 @theme {
-  --font-sans: 'Inter var', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --font-din:
+    Bahnschrift, 'DIN Alternate', 'Barlow Semi Condensed', 'Roboto Condensed', 'Segoe UI',
+    system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', 'SF Mono', ui-monospace, Consolas, monospace;
 
-  --color-canvas: #0b0d12;
-  --color-panel: #12151c;
-  --color-panel-raised: #191d26;
-  --color-line: #262b36;
-  --color-line-strong: #343a48;
-  --color-ink: #e9ebf0;
-  --color-ink-muted: #a0a7b5;
-  --color-ink-faint: #878e9e;
-  --color-accent: #5eead4;
-  --color-accent-strong: #2dd4bf;
-  --color-synthetic: #c4b5fd;
-  --color-ok: #4ade80;
-  --color-warn: #fbbf24;
-  --color-bad: #fb7185;
+  --radius-panel: 3px;
 
-  --color-series-1: #3987e5;
-  --color-series-2: #d95926;
-  --color-series-3: #199e70;
+  --color-canvas: #cfe0d6;
+  --color-panel: #f6faf6;
+  --color-panel-raised: #e6efe8;
+  --color-well: #d5e1d9;
+  --color-line: #bccdc3;
+  --color-line-strong: #6f857a;
+  --color-rail: #b9d1c4;
+
+  --color-ink: #10201a;
+  --color-ink-muted: #3a4b43;
+  --color-ink-faint: #4b5c54;
+
+  --color-accent: #1f55c4;
+  --color-accent-strong: #17439e;
+  --color-synthetic: #6a3a8c;
+  --color-ok: #17439e;
+  --color-warn: #7d4200;
+  --color-warn-fill: #d9821a;
+  --color-bad: #a8201a;
+
+  --color-series-1: #1f55c4;
+  --color-series-2: #c4600a;
+  --color-series-3: #2c8a55;
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
   background-color: var(--color-canvas);
 }
 
@@ -38,44 +51,134 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--color-canvas);
-  background-image: radial-gradient(
-    1200px 500px at 85% -10%,
-    rgb(94 234 212 / 0.06),
-    transparent 60%
-  );
-  background-repeat: no-repeat;
   color: var(--color-ink);
   font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-}
-
-.tabular {
-  font-variant-numeric: tabular-nums;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
 
 @layer components {
+  /* A reading: DIN figures with fixed advance, so live values do not jitter. */
+  .reading {
+    font-family: var(--font-din);
+    font-variant-numeric: tabular-nums;
+  }
+  .panel {
+    @apply rounded-panel border border-line bg-panel;
+  }
+  .panel-title {
+    @apply font-din text-base leading-tight font-semibold text-ink;
+  }
+  /* Adjoining cells that share hairlines instead of floating as separate cards. */
+  .cells {
+    @apply grid gap-px overflow-hidden rounded-panel border border-line bg-line;
+  }
+  .cells > * {
+    @apply bg-panel;
+  }
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger {
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-panel border px-3.5 py-1.5 text-sm font-semibold transition-colors duration-100 disabled:cursor-not-allowed;
+  }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-accent px-3.5 py-2 text-sm font-semibold text-canvas hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50;
+    @apply border-accent-strong bg-accent text-white hover:bg-accent-strong active:bg-ink disabled:border-line-strong disabled:bg-well disabled:text-ink-faint;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-line-strong bg-panel-raised px-3.5 py-2 text-sm font-medium text-ink hover:border-ink-faint disabled:cursor-not-allowed disabled:opacity-50;
+    @apply border-line-strong bg-panel text-ink hover:border-ink hover:bg-white active:bg-panel-raised disabled:border-line disabled:bg-transparent disabled:text-ink-faint;
   }
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-bad px-3.5 py-2 text-sm font-semibold text-canvas hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply border-bad bg-bad text-white hover:brightness-90 disabled:border-line-strong disabled:bg-well disabled:text-ink-faint;
+  }
+  .btn-small {
+    @apply min-h-7 px-2.5 py-0.5 text-xs;
   }
   .field {
-    @apply mt-1 w-full rounded-md border border-line-strong bg-canvas px-3 py-2 text-sm text-ink;
+    @apply mt-1 min-h-9 w-full rounded-panel border border-line-strong bg-white px-2.5 py-1.5 text-sm text-ink hover:border-ink;
+  }
+  .text-link {
+    @apply text-accent-strong underline decoration-accent/40 underline-offset-2 hover:decoration-accent-strong;
+  }
+
+  /* Data tables: quiet header band, hairline rows, readings aligned on the baseline. */
+  .table-frame {
+    @apply relative overflow-x-auto;
+  }
+  .data-table {
+    @apply w-full text-left text-sm;
+  }
+  .data-table th {
+    @apply border-b border-line-strong/60 bg-panel-raised px-4 py-2 text-xs font-semibold whitespace-nowrap text-ink-muted;
+  }
+  .data-table td {
+    @apply border-t border-line px-4 py-2;
+  }
+  .data-table tbody tr:first-child td {
+    border-top: 0;
+  }
+  .data-table tbody tr:hover td {
+    @apply bg-white;
   }
 }
 
+/* ---- Pipework ------------------------------------------------------------------------------------------------ */
+
+.pipe {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-well);
+  border: 1px solid var(--color-line-strong);
+}
+.pipe-h {
+  height: 14px;
+  border-inline-width: 0;
+}
+.pipe-v {
+  width: 14px;
+  border-block-width: 0;
+}
+.pipe[data-flow='unknown'] {
+  background: transparent;
+  border-style: dashed;
+}
+.pipe[data-flow='on']::after {
+  content: '';
+  position: absolute;
+  --pipe-fluid: var(--color-accent);
+}
+.pipe[data-flow='on'][data-fluid='reject']::after {
+  --pipe-fluid: var(--color-bad);
+}
+/* Hard-edged slugs of fluid: 14px of flow, 6px of gap, moved by one period per cycle. */
+.pipe-h[data-flow='on']::after {
+  inset: 2px -20px 2px -20px;
+  background: repeating-linear-gradient(90deg, var(--pipe-fluid) 0 14px, transparent 14px 20px);
+  animation: sf-flow-x 0.9s linear infinite;
+}
+.pipe-v[data-flow='on']::after {
+  inset: -20px 2px -20px 2px;
+  background: repeating-linear-gradient(180deg, var(--pipe-fluid) 0 14px, transparent 14px 20px);
+  animation: sf-flow-y 0.9s linear infinite;
+}
+
+@keyframes sf-flow-x {
+  to {
+    transform: translateX(20px);
+  }
+}
+@keyframes sf-flow-y {
+  to {
+    transform: translateY(20px);
+  }
+}
+
+/* ---- Dialogs, live indicator, motion -------------------------------------------------------------------------- */
+
 dialog::backdrop {
-  background: rgb(5 6 10 / 0.72);
-  backdrop-filter: blur(2px);
+  background: rgb(16 32 26 / 0.55);
 }
 
 @keyframes sf-pulse {
@@ -84,12 +187,16 @@ dialog::backdrop {
     opacity: 1;
   }
   50% {
-    opacity: 0.35;
+    opacity: 0.4;
   }
 }
 
 .live-dot {
   animation: sf-pulse 2s ease-in-out infinite;
+}
+
+.nav-scroll {
+  scrollbar-width: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

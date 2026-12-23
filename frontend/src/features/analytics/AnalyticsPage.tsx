@@ -1,9 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api, RANGES, type Range } from '../../api/endpoints';
 import type { Series } from '../../api/types';
-import { CategoryBars, ChartFrame, DataTable, TimeLines } from '../../components/charts';
-import { SERIES } from '../../components/chartColors';
+import {
+  CategoryBars,
+  ChartFrame,
+  DataTable,
+  MinuteColumns,
+  TimeLines,
+} from '../../components/charts';
+import { DASHES, SERIES } from '../../components/chartColors';
 import {
   EmptyState,
   ErrorState,
@@ -38,21 +44,55 @@ export function AnalyticsPage() {
     refetchInterval: 30_000,
   });
 
+  const typeChart = (
+    <ChartFrame
+      title={`Events by type, last ${range}`}
+      description="Processed events per event type, from the minute aggregates."
+      table={
+        <DataTable
+          head={['Type', 'Events', 'Amount']}
+          rows={(distribution.data?.types ?? []).map((t) => [
+            humanize(t.eventType),
+            formatCount(t.events),
+            formatAmount(t.amountCents, 'USD'),
+          ])}
+        />
+      }
+    >
+      {distribution.isError ? (
+        <ErrorState message={distribution.error.message} />
+      ) : (distribution.data?.types.length ?? 0) === 0 ? (
+        <p className="flex h-[200px] items-center justify-center text-sm text-ink-muted">
+          {distribution.isPending ? 'Loading…' : 'No events in this range.'}
+        </p>
+      ) : (
+        <CategoryBars
+          data={distribution.data?.types ?? []}
+          categoryKey="eventType"
+          valueKey="events"
+          valueLabel="Events"
+          categoryFormat={humanize}
+          valueFormat={(v) => formatCount(v) ?? ''}
+        />
+      )}
+    </ChartFrame>
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="Analytics"
         description={
           <>
             Historical processing from the per-minute aggregates and latency histogram in
-            PostgreSQL. <SyntheticBadge className="align-middle" />
+            PostgreSQL. <SyntheticBadge className="align-baseline" />
           </>
         }
         actions={
           <div
             role="radiogroup"
             aria-label="Time range"
-            className="flex rounded-lg border border-line bg-panel p-0.5"
+            className="flex divide-x divide-line-strong overflow-hidden rounded-panel border border-line-strong"
           >
             {RANGES.map((r) => (
               <button
@@ -61,7 +101,7 @@ export function AnalyticsPage() {
                 role="radio"
                 aria-checked={range === r}
                 onClick={() => setRange(r)}
-                className={`rounded-md px-3 py-1 text-sm ${range === r ? 'bg-panel-raised font-medium text-ink' : 'text-ink-muted hover:text-ink'}`}
+                className={`reading min-h-9 cursor-pointer px-4 text-[15px] transition-colors duration-100 focus-visible:-outline-offset-4 ${range === r ? 'bg-accent text-white focus-visible:outline-white' : 'bg-panel text-ink-muted hover:bg-white hover:text-ink'}`}
               >
                 {r}
               </button>
@@ -74,46 +114,16 @@ export function AnalyticsPage() {
       {series.isError && !series.data && (
         <ErrorState message={series.error.message} onRetry={() => void series.refetch()} />
       )}
-      {series.data && <SeriesCharts series={series.data} />}
-
-      <ChartFrame
-        title={`Events by type, last ${range}`}
-        description="Processed events per event type, from the minute aggregates."
-        table={
-          <DataTable
-            head={['Type', 'Events', 'Amount']}
-            rows={(distribution.data?.types ?? []).map((t) => [
-              humanize(t.eventType),
-              formatCount(t.events),
-              formatAmount(t.amountCents, 'USD'),
-            ])}
-          />
-        }
-      >
-        {distribution.isError ? (
-          <ErrorState message={distribution.error.message} />
-        ) : (distribution.data?.types.length ?? 0) === 0 ? (
-          <p className="flex h-[200px] items-center justify-center text-sm text-ink-muted">
-            {distribution.isPending ? 'Loading…' : 'No events in this range.'}
-          </p>
-        ) : (
-          <CategoryBars
-            data={distribution.data?.types ?? []}
-            categoryKey="eventType"
-            valueKey="events"
-            valueLabel="Events"
-            categoryFormat={humanize}
-            valueFormat={(v) => formatCount(v) ?? ''}
-          />
-        )}
-      </ChartFrame>
+      {series.data && <SeriesCharts series={series.data} typeChart={typeChart} />}
+      {(series.data?.points.length ?? 0) === 0 && typeChart}
 
       <RunAnalytics />
     </div>
   );
 }
 
-function SeriesCharts({ series }: { series: Series }) {
+/** `typeChart` completes the right-hand column next to the tall latency distribution. */
+function SeriesCharts({ series, typeChart }: { series: Series; typeChart: ReactNode }) {
   const points = fillMinutes(series.points, series.from, series.to);
   const totalProcessed = points.reduce((sum, p) => sum + p.processed, 0);
   const totalDead = points.reduce((sum, p) => sum + p.deadLettered, 0);
@@ -131,7 +141,7 @@ function SeriesCharts({ series }: { series: Series }) {
 
   return (
     <>
-      <section aria-label="Range totals" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Range totals" className="cells grid-cols-2 xl:grid-cols-4">
         <Metric
           label="Processed"
           value={formatCount(totalProcessed)}
@@ -191,8 +201,8 @@ function SeriesCharts({ series }: { series: Series }) {
             description="Kafka append to database, per minute. Values are histogram bucket upper bounds."
             legend={[
               { label: 'p50', color: SERIES[0] ?? '' },
-              { label: 'p95', color: SERIES[1] ?? '', dashed: true },
-              { label: 'p99', color: SERIES[2] ?? '', dashed: true },
+              { label: 'p95', color: SERIES[1] ?? '', dash: DASHES[1] },
+              { label: 'p99', color: SERIES[2] ?? '', dash: DASHES[2] },
             ]}
             table={
               <DataTable
@@ -215,7 +225,6 @@ function SeriesCharts({ series }: { series: Series }) {
                 { key: 'p95Millis', label: 'p95' },
                 { key: 'p99Millis', label: 'p99' },
               ]}
-              dashedFrom={1}
               xFormat={minuteLabel}
               yFormat={(v) => (v >= 1000 ? `${v / 1000} s` : `${v} ms`)}
             />
@@ -237,27 +246,38 @@ function SeriesCharts({ series }: { series: Series }) {
               valueLabel="Events"
               categoryFormat={(v) => v}
               valueFormat={(v) => formatCount(v) ?? ''}
-              height={Math.max(160, histogram.length * 26)}
+              height={Math.max(160, histogram.length * 28)}
             />
           </ChartFrame>
-          <ChartFrame
-            title="Dead letters per minute"
-            description="Records stored as dead letters, by the minute they were dead-lettered."
-            table={
-              <DataTable
-                head={['Minute', 'Dead-lettered']}
-                rows={points.map((p) => [minuteLabel(p.minute), formatCount(p.deadLettered)])}
-              />
-            }
-          >
-            <TimeLines
-              data={points}
-              xKey="minute"
-              series={[{ key: 'deadLettered', label: 'Dead-lettered' }]}
-              xFormat={minuteLabel}
-              yFormat={(v) => formatCount(v) ?? ''}
-            />
-          </ChartFrame>
+          <div className="flex flex-col gap-4">
+            <ChartFrame
+              title="Dead letters per minute"
+              description="Records stored as dead letters, by the minute they were dead-lettered."
+              table={
+                <DataTable
+                  head={['Minute', 'Dead-lettered']}
+                  rows={points.map((p) => [minuteLabel(p.minute), formatCount(p.deadLettered)])}
+                />
+              }
+            >
+              {totalDead === 0 ? (
+                <p className="flex h-[120px] items-center justify-center text-sm text-ink-muted">
+                  No records were dead-lettered in this range.
+                </p>
+              ) : (
+                <MinuteColumns
+                  data={points}
+                  xKey="minute"
+                  valueKey="deadLettered"
+                  valueLabel="Dead-lettered"
+                  tone="reject"
+                  xFormat={minuteLabel}
+                  yFormat={(v) => formatCount(v) ?? ''}
+                />
+              )}
+            </ChartFrame>
+            {typeChart}
+          </div>
         </div>
       )}
     </>
@@ -281,7 +301,7 @@ function RunAnalytics() {
     <section aria-labelledby="run-analytics-title" className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 id="run-analytics-title" className="text-lg font-semibold text-ink">
+          <h2 id="run-analytics-title" className="font-din text-xl font-semibold text-ink">
             Per-run analytics
           </h2>
           <p className="text-sm text-ink-muted">Event mix and outcomes of one simulation run.</p>
@@ -304,7 +324,7 @@ function RunAnalytics() {
       {runs.data?.length === 0 && <EmptyState title="No simulation runs yet" />}
       {detail.data && (
         <div className="grid gap-4 lg:grid-cols-3">
-          <div className="space-y-3">
+          <div className="cells sm:max-lg:grid-cols-3">
             <Metric
               label="Processed"
               value={formatCount(detail.data.run.processed)}

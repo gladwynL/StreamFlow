@@ -10,11 +10,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { SERIES } from './chartColors';
+import { DASHES, SERIES } from './chartColors';
 
 const AXIS = {
   stroke: 'var(--color-line-strong)',
-  tick: { fill: 'var(--color-ink-faint)', fontSize: 11 },
+  tick: { fill: 'var(--color-ink-faint)', fontSize: 12, fontFamily: 'var(--font-din)' },
 };
 
 export interface SeriesDef<T extends object> {
@@ -32,31 +32,33 @@ export function ChartFrame({
   legend,
   table,
   children,
+  className = '',
 }: {
   title: string;
   description: string;
-  legend?: { label: string; color: string; dashed?: boolean }[];
+  legend?: { label: string; color: string; dash?: string }[];
   table: ReactNode;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <figure className="rounded-xl border border-line bg-panel p-5">
+    <figure className={`panel p-4 ${className}`}>
       <figcaption className="mb-3">
-        <p className="text-sm font-semibold text-ink">{title}</p>
-        <p className="mt-0.5 text-xs text-ink-muted">{description}</p>
+        <p className="panel-title">{title}</p>
+        <p className="mt-1 text-xs text-ink-muted">{description}</p>
         {legend && legend.length > 1 && (
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1" aria-label="Legend">
             {legend.map((item) => (
               <li key={item.label} className="flex items-center gap-1.5 text-xs text-ink-muted">
-                <svg aria-hidden="true" width="16" height="8">
+                <svg aria-hidden="true" width="24" height="8">
                   <line
                     x1="0"
                     y1="4"
-                    x2="16"
+                    x2="24"
                     y2="4"
                     stroke={item.color}
                     strokeWidth="2"
-                    strokeDasharray={item.dashed ? '4 3' : undefined}
+                    strokeDasharray={item.dash}
                   />
                 </svg>
                 {item.label}
@@ -69,7 +71,9 @@ export function ChartFrame({
           same values for screen-reader and keyboard users. */}
       <div aria-hidden="true">{children}</div>
       <details className="mt-3 text-xs text-ink-muted">
-        <summary className="cursor-pointer select-none hover:text-ink">Show data table</summary>
+        <summary className="w-fit cursor-pointer select-none font-semibold hover:text-ink">
+          Show data table
+        </summary>
         <div className="mt-2 max-h-64 overflow-auto">{table}</div>
       </details>
     </figure>
@@ -93,7 +97,7 @@ function TooltipBox({
     return null;
   }
   return (
-    <div className="rounded-md border border-line-strong bg-panel-raised px-3 py-2 text-xs shadow-lg">
+    <div className="rounded-panel border border-ink bg-white px-3 py-2 text-xs shadow-md shadow-ink/15">
       <p className="mb-1 text-ink-muted">{labelFormat(String(label))}</p>
       {payload.map((entry) => (
         <p key={String(entry.name)} className="flex items-center gap-2 text-ink">
@@ -103,7 +107,7 @@ function TooltipBox({
             style={{ background: entry.color }}
           />
           <span className="text-ink-muted">{entry.name}</span>
-          <span className="tabular ml-auto font-mono">
+          <span className="reading ml-auto pl-3 text-sm">
             {typeof entry.value === 'number' ? valueFormat(entry.value) : '—'}
           </span>
         </p>
@@ -120,7 +124,6 @@ export function TimeLines<T extends object>({
   xFormat,
   yFormat,
   height = 220,
-  dashedFrom,
 }: {
   data: T[];
   xKey: keyof T & string;
@@ -128,8 +131,6 @@ export function TimeLines<T extends object>({
   xFormat: (value: string) => string;
   yFormat: (value: number) => string;
   height?: number;
-  /** Series at or after this index are dashed (secondary encoding besides colour). */
-  dashedFrom?: number;
 }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -138,7 +139,7 @@ export function TimeLines<T extends object>({
         margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
         accessibilityLayer={false}
       >
-        <CartesianGrid stroke="var(--color-line)" strokeDasharray="2 4" vertical={false} />
+        <CartesianGrid stroke="var(--color-line)" vertical={false} />
         <XAxis
           dataKey={String(xKey)}
           tickFormatter={xFormat}
@@ -155,12 +156,12 @@ export function TimeLines<T extends object>({
         {series.map((s, index) => (
           <Line
             key={s.key}
-            type="monotone"
+            type="linear"
             dataKey={String(s.key)}
             name={s.label}
             stroke={SERIES[index % SERIES.length]}
             strokeWidth={2}
-            strokeDasharray={dashedFrom !== undefined && index >= dashedFrom ? '5 4' : undefined}
+            strokeDasharray={DASHES[index % DASHES.length]}
             dot={false}
             activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--color-panel)' }}
             connectNulls={false}
@@ -198,7 +199,7 @@ export function CategoryBars<T extends object>({
         margin={{ top: 4, right: 16, bottom: 0, left: 8 }}
         accessibilityLayer={false}
       >
-        <CartesianGrid stroke="var(--color-line)" strokeDasharray="2 4" horizontal={false} />
+        <CartesianGrid stroke="var(--color-line)" horizontal={false} />
         <XAxis
           type="number"
           tickFormatter={valueFormat}
@@ -216,7 +217,7 @@ export function CategoryBars<T extends object>({
           axisLine={false}
         />
         <Tooltip
-          cursor={{ fill: 'rgb(255 255 255 / 0.04)' }}
+          cursor={{ fill: 'rgb(16 32 26 / 0.06)' }}
           content={(props) => (
             <TooltipBox {...props} labelFormat={categoryFormat} valueFormat={valueFormat} />
           )}
@@ -225,8 +226,70 @@ export function CategoryBars<T extends object>({
           dataKey={String(valueKey)}
           name={valueLabel}
           fill={SERIES[0]}
-          radius={[0, 4, 4, 0]}
-          barSize={14}
+          radius={[0, 2, 2, 0]}
+          barSize={16}
+          isAnimationActive={false}
+        />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** Columns for a count per minute: an empty minute draws nothing, a busy one stands on the baseline. */
+export function MinuteColumns<T extends object>({
+  data,
+  xKey,
+  valueKey,
+  valueLabel,
+  xFormat,
+  yFormat,
+  tone = 'flow',
+  height = 220,
+}: {
+  data: T[];
+  xKey: keyof T & string;
+  valueKey: keyof T & string;
+  valueLabel: string;
+  xFormat: (value: string) => string;
+  yFormat: (value: number) => string;
+  /** 'reject' for records that failed; everything else is flow. */
+  tone?: 'flow' | 'reject';
+  height?: number;
+}) {
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart
+        data={data}
+        margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+        barCategoryGap="15%"
+        accessibilityLayer={false}
+      >
+        <CartesianGrid stroke="var(--color-line)" vertical={false} />
+        <XAxis
+          dataKey={String(xKey)}
+          tickFormatter={xFormat}
+          {...AXIS}
+          minTickGap={40}
+          tickLine={false}
+        />
+        <YAxis
+          tickFormatter={yFormat}
+          {...AXIS}
+          width={56}
+          tickLine={false}
+          axisLine={false}
+          allowDecimals={false}
+        />
+        <Tooltip
+          cursor={{ fill: 'rgb(16 32 26 / 0.06)' }}
+          content={(props) => <TooltipBox {...props} labelFormat={xFormat} valueFormat={yFormat} />}
+        />
+        <Bar
+          dataKey={String(valueKey)}
+          name={valueLabel}
+          fill={tone === 'reject' ? 'var(--color-bad)' : SERIES[0]}
+          radius={[2, 2, 0, 0]}
+          maxBarSize={24}
           isAnimationActive={false}
         />
       </BarChart>
@@ -237,14 +300,14 @@ export function CategoryBars<T extends object>({
 /** A compact accessible data table for chart frames. */
 export function DataTable({ head, rows }: { head: string[]; rows: (string | number | null)[][] }) {
   return (
-    <table className="tabular w-full text-left font-mono">
+    <table className="reading w-full text-left text-[13px]">
       <thead>
         <tr>
           {head.map((h) => (
             <th
               key={h}
               scope="col"
-              className="sticky top-0 bg-panel py-1 pr-3 font-sans font-medium text-ink-muted"
+              className="sticky top-0 bg-panel py-1 pr-3 font-sans font-semibold text-ink-muted"
             >
               {h}
             </th>
@@ -253,7 +316,7 @@ export function DataTable({ head, rows }: { head: string[]; rows: (string | numb
       </thead>
       <tbody>
         {rows.map((row, i) => (
-          <tr key={i} className="border-t border-line/60">
+          <tr key={i} className="border-t border-line">
             {row.map((cell, j) => (
               <td key={j} className="py-1 pr-3 text-ink">
                 {cell ?? '—'}

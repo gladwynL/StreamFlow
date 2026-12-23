@@ -50,10 +50,10 @@ export function App() {
 function NotFound() {
   return (
     <div className="space-y-3">
-      <h1 className="text-2xl font-semibold text-ink">Page not found</h1>
+      <h1 className="font-din text-[26px] font-semibold text-ink">Page not found</h1>
       <p className="text-sm text-ink-muted">
         This page does not exist.{' '}
-        <Link to="/" className="text-accent underline underline-offset-2">
+        <Link to="/" className="text-link">
           Go to the overview
         </Link>
       </p>

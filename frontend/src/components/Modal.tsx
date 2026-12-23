@@ -39,9 +39,9 @@ export function Modal({
         event.preventDefault();
         onCancel();
       }}
-      className={`m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-3xl' : 'max-w-md'} rounded-xl border border-line-strong bg-panel p-0 text-ink shadow-2xl shadow-black/60`}
+      className={`m-auto w-[calc(100%-2rem)] ${wide ? 'max-w-3xl' : 'max-w-md'} rounded-panel border border-ink bg-panel p-0 text-ink shadow-xl shadow-ink/30`}
     >
-      {open && <div className="max-h-[85vh] overflow-y-auto p-6">{children}</div>}
+      {open && <div className="max-h-[85vh] overflow-y-auto p-5 sm:p-6">{children}</div>}
     </dialog>
   );
 }
@@ -92,14 +92,14 @@ export function ConfirmDialog({
   return (
     <Modal open={open} onCancel={cancel} labelledBy="confirm-title">
       <div className="space-y-4">
-        <h2 id="confirm-title" className="text-base font-semibold text-ink">
+        <h2 id="confirm-title" className="font-din text-xl font-semibold text-ink">
           {title}
         </h2>
         <div className="space-y-2 text-sm text-ink-muted">{children}</div>
         {error && (
           <p
             role="alert"
-            className="rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad"
+            className="rounded-panel border border-bad bg-[#f6e3e0] px-3 py-2 text-sm text-bad"
           >
             {error}
           </p>

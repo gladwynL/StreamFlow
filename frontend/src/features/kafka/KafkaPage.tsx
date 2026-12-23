@@ -1,14 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/endpoints';
 import type { GroupState, LiveSnapshot } from '../../api/types';
-import { ErrorState, LoadingState, Metric, Notice, PageHeader } from '../../components/ui';
+import {
+  ErrorState,
+  LoadingState,
+  Metric,
+  Notice,
+  PageHeader,
+  TableFrame,
+} from '../../components/ui';
+import { KeyValue, Panel } from '../../components/Panel';
 import { StatusPill } from '../../components/StatusPill';
 import { LiveGate } from '../../live/LiveGate';
+import { laneScale } from '../overview/laneScale';
 import { formatAge, formatCount, formatRate, humanize, shortId } from '../../lib/format';
 
 export function KafkaPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="Kafka & processing"
         description="Partition ownership and lag as the Kafka group coordinator reports them, worker health from heartbeats, and retry and dead-letter activity."
@@ -22,11 +31,11 @@ export function KafkaPage() {
 function KafkaBody({ snapshot }: { snapshot: LiveSnapshot }) {
   const k = snapshot.kafka;
   const failed = snapshot.throughput?.failedAttemptsPerSecond;
-  const maxLag = Math.max(1, ...(k.partitions ?? []).map((p) => p.lag));
+  const scale = laneScale((k.partitions ?? []).map((p) => p.lag));
   return (
     <>
       {k.error && <Notice tone="bad">Kafka could not be queried: {k.error}</Notice>}
-      <section aria-label="Consumer group" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Consumer group" className="cells grid-cols-2 xl:grid-cols-4">
         <Metric
           label="Group state"
           value={k.groupState ? humanize(k.groupState) : null}
@@ -51,142 +60,111 @@ function KafkaBody({ snapshot }: { snapshot: LiveSnapshot }) {
         />
       </section>
 
-      <section
-        aria-labelledby="partitions-title"
-        className="rounded-xl border border-line bg-panel"
-      >
-        <h2
-          id="partitions-title"
-          className="border-b border-line px-5 py-3 text-sm font-semibold text-ink"
-        >
+      <section aria-labelledby="partitions-title" className="panel overflow-hidden">
+        <h2 id="partitions-title" className="panel-title border-b border-line px-4 py-3">
           Partitions of the event topic
         </h2>
         {!k.partitions ? (
-          <p className="px-5 py-4 text-sm text-ink-muted">
+          <p className="px-4 py-4 text-sm text-ink-muted">
             Unavailable while Kafka cannot be queried.
           </p>
         ) : (
-          <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[800px] text-left text-sm">
-              <thead className="text-xs text-ink-muted">
+          <TableFrame label="Partition table">
+            <table className="data-table min-w-[860px]">
+              <thead>
                 <tr>
-                  <th scope="col" className="px-5 py-2 font-medium">
-                    Partition
-                  </th>
-                  <th scope="col" className="px-5 py-2 font-medium">
-                    Owner (client id)
-                  </th>
-                  <th scope="col" className="px-5 py-2 text-right font-medium">
+                  <th scope="col">Partition</th>
+                  <th scope="col">Owner (client id)</th>
+                  <th scope="col" className="text-right">
                     Committed
                   </th>
-                  <th scope="col" className="px-5 py-2 text-right font-medium">
+                  <th scope="col" className="text-right">
                     Log end
                   </th>
-                  <th scope="col" className="px-5 py-2 font-medium">
-                    Lag
+                  <th scope="col">
+                    Lag <span className="font-normal">(bar scale 0–{formatCount(scale)})</span>
                   </th>
-                  <th scope="col" className="px-5 py-2 font-medium">
-                    Stored / retention limit
-                  </th>
+                  <th scope="col">Stored / retention limit</th>
                 </tr>
               </thead>
               <tbody>
                 {k.partitions.map((p) => (
-                  <tr key={p.partition} className="border-t border-line/60">
-                    <td className="tabular px-5 py-2 font-mono text-ink">{p.partition}</td>
-                    <td className="px-5 py-2 font-mono text-xs text-ink-muted">
+                  <tr key={p.partition}>
+                    <td className="reading text-[15px] font-semibold text-ink">{p.partition}</td>
+                    <td className="font-mono text-xs text-ink-muted">
                       {p.owner ?? <span className="text-warn">unassigned</span>}
                     </td>
-                    <td className="tabular px-5 py-2 text-right font-mono text-ink">
+                    <td className="reading text-right text-[15px] text-ink">
                       {formatCount(p.committedOffset) ?? '—'}
                     </td>
-                    <td className="tabular px-5 py-2 text-right font-mono text-ink">
+                    <td className="reading text-right text-[15px] text-ink">
                       {formatCount(p.logEndOffset)}
                     </td>
-                    <td className="px-5 py-2">
+                    <td>
                       <div className="flex items-center gap-3">
-                        <div
-                          className="h-1.5 w-28 overflow-hidden rounded-full bg-panel-raised"
-                          aria-hidden="true"
-                        >
-                          <div
-                            className={`h-full rounded-full ${p.lag > 0 ? 'bg-warn' : 'bg-ok'}`}
-                            style={{
-                              width: `${p.lag === 0 ? 100 : Math.max(4, (p.lag / maxLag) * 100)}%`,
-                            }}
+                        <span aria-hidden="true" className="h-2 w-36 bg-well">
+                          <span
+                            className="block h-full bg-accent transition-[width] duration-700 ease-linear"
+                            style={{ width: `${(p.lag / scale) * 100}%` }}
                           />
-                        </div>
-                        <span className="tabular font-mono text-xs text-ink">
-                          {formatCount(p.lag)}
                         </span>
+                        <span className="reading text-[15px] text-ink">{formatCount(p.lag)}</span>
                       </div>
                     </td>
-                    <td className="px-5 py-2">
+                    <td>
                       <RetentionFill size={p.sizeBytes} limit={k.retentionBytes} lag={p.lag} />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableFrame>
         )}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section
-          aria-labelledby="retry-title"
-          className="rounded-xl border border-line bg-panel p-5"
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <Panel
+          title="Retries and dead letters"
+          description="Failed attempts per second across live workers (10 s). Bad records go straight to the dead-letter topic; transient failures get 3 attempts; infrastructure failures retry until recovery."
         >
-          <h2 id="retry-title" className="text-sm font-semibold text-ink">
-            Retries and dead letters
-          </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Failed attempts per second across live workers (10 s). Bad records go straight to the
-            dead-letter topic; transient failures get 3 attempts; infrastructure failures retry
-            until recovery.
-          </p>
-          <dl className="mt-4 space-y-2 text-sm">
-            {['BAD_RECORD', 'TRANSIENT', 'INFRASTRUCTURE'].map((c) => (
-              <div key={c} className="flex justify-between">
-                <dt className="text-ink-muted">{humanize(c)}</dt>
-                <dd className="tabular font-mono text-ink">{formatRate(failed?.[c]) ?? '—'} /s</dd>
-              </div>
-            ))}
-            <div className="flex justify-between border-t border-line/60 pt-2">
-              <dt className="text-ink-muted">Dead-lettered, last minute</dt>
-              <dd className="tabular font-mono text-ink">
-                {formatCount(snapshot.throughput?.deadLetteredLastMinute) ?? '—'}
-              </dd>
-            </div>
-            {snapshot.deadLetters &&
-              Object.entries(snapshot.deadLetters).map(([status, count]) => (
-                <div key={status} className="flex justify-between">
-                  <dt className="text-ink-muted">Dead letters {humanize(status).toLowerCase()}</dt>
-                  <dd className="tabular font-mono text-ink">{formatCount(count)}</dd>
-                </div>
+          <div className="grid gap-x-8 sm:grid-cols-2">
+            <dl>
+              {['BAD_RECORD', 'TRANSIENT', 'INFRASTRUCTURE'].map((c) => (
+                <KeyValue
+                  key={c}
+                  label={humanize(c)}
+                  value={`${formatRate(failed?.[c]) ?? '—'} /s`}
+                />
               ))}
-          </dl>
-        </section>
+              <KeyValue
+                label="Dead-lettered, last minute"
+                value={formatCount(snapshot.throughput?.deadLetteredLastMinute) ?? '—'}
+              />
+            </dl>
+            <dl>
+              {snapshot.deadLetters &&
+                Object.entries(snapshot.deadLetters).map(([status, count]) => (
+                  <KeyValue
+                    key={status}
+                    label={`Dead letters ${humanize(status).toLowerCase()}`}
+                    value={formatCount(count)}
+                  />
+                ))}
+            </dl>
+          </div>
+        </Panel>
 
-        <section
-          aria-labelledby="workers-title"
-          className="rounded-xl border border-line bg-panel p-5"
+        <Panel
+          title="Workers"
+          description="Counters since each worker process started, from its latest heartbeat."
+          flush
         >
-          <h2 id="workers-title" className="text-sm font-semibold text-ink">
-            Workers
-          </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Counters since each worker process started, from its latest heartbeat.
-          </p>
           {!snapshot.workers || snapshot.workers.list.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-muted">No worker has sent a heartbeat recently.</p>
+            <p className="p-4 text-sm text-ink-muted">No worker has sent a heartbeat recently.</p>
           ) : (
-            <ul className="mt-4 space-y-3">
+            <ul className="divide-y divide-line">
               {snapshot.workers.list.map((w) => (
-                <li
-                  key={w.workerId}
-                  className="rounded-lg border border-line/80 bg-panel-raised p-3"
-                >
+                <li key={w.workerId} className="px-4 py-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-sm text-ink">
                       {shortId(w.workerId)} <span className="text-ink-muted">on {w.host}</span>
@@ -196,7 +174,7 @@ function KafkaBody({ snapshot }: { snapshot: LiveSnapshot }) {
                       label={!w.live ? 'Not live' : w.inOutage ? 'In outage' : 'Live'}
                     />
                   </div>
-                  <dl className="tabular mt-2 grid grid-cols-2 gap-x-4 gap-y-1 font-mono text-xs sm:grid-cols-4">
+                  <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
                     <WorkerStat label="processed" value={w.processed} />
                     <WorkerStat label="duplicates" value={w.duplicates} />
                     <WorkerStat label="failed attempts" value={w.failedAttempts} />
@@ -210,7 +188,7 @@ function KafkaBody({ snapshot }: { snapshot: LiveSnapshot }) {
               ))}
             </ul>
           )}
-        </section>
+        </Panel>
       </div>
     </>
   );
@@ -235,9 +213,19 @@ function RetentionFill({
   const fill = size / limit;
   const atRisk = lag > 0 && fill >= 0.8;
   return (
-    <span className={`tabular font-mono text-xs ${atRisk ? 'text-bad' : 'text-ink'}`}>
-      {formatBytes(size)} · {(Math.floor(fill * 1000) / 10).toFixed(1)} %
-      {atRisk ? ' · at risk' : ''}
+    <span className="flex items-center gap-3">
+      <span aria-hidden="true" className="relative h-2 w-24 shrink-0 bg-well">
+        <span
+          className={`block h-full ${atRisk ? 'bg-bad' : 'bg-line-strong'}`}
+          style={{ width: `${Math.min(100, fill * 100)}%` }}
+        />
+        {/* The 80 % mark above which unread records are at risk. */}
+        <span className="absolute -inset-y-0.5 left-[80%] w-px bg-ink" />
+      </span>
+      <span className={`reading text-[15px] ${atRisk ? 'font-semibold text-bad' : 'text-ink'}`}>
+        {formatBytes(size)} · {(Math.floor(fill * 1000) / 10).toFixed(1)} %
+        {atRisk ? ' · at risk' : ''}
+      </span>
     </span>
   );
 }
@@ -255,8 +243,8 @@ function formatBytes(bytes: number): string {
 function WorkerStat({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <dt className="text-ink-faint">{label}</dt>
-      <dd className="text-ink">{formatCount(value)}</dd>
+      <dt className="text-xs text-ink-muted">{label}</dt>
+      <dd className="reading text-lg leading-tight text-ink">{formatCount(value)}</dd>
     </div>
   );
 }
@@ -279,9 +267,9 @@ function IngestorGroup() {
 function GroupCard({ group, title }: { group: GroupState; title: string }) {
   const lag = group.partitions.reduce((sum, p) => sum + p.lag, 0);
   return (
-    <section aria-label={title} className="rounded-xl border border-line bg-panel p-5">
+    <section aria-label={title} className="panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-ink">{title}</h2>
+        <h2 className="panel-title">{title}</h2>
         <StatusPill
           tone={lag === 0 ? 'ok' : 'warn'}
           label={`${humanize(group.state)} · lag ${formatCount(lag)}`}

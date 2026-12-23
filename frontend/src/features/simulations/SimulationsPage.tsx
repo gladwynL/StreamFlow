@@ -12,6 +12,7 @@ import {
   Notice,
   PageHeader,
   SyntheticBadge,
+  TableFrame,
 } from '../../components/ui';
 import { useLive } from '../../live/liveContext';
 import { formatCount, formatDateTime, formatRate, humanize, shortId } from '../../lib/format';
@@ -23,14 +24,14 @@ export function SimulationsPage() {
   const active = snapshot?.activeRun ?? null;
   const running = active !== null && active.phase !== 'RECONCILED';
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="Simulations"
         description={
           <>
             Bounded runs of synthetic e-commerce traffic, published to Kafka and processed by the
             workers like any other events. Each run is reconciled end to end when it drains.{' '}
-            <SyntheticBadge className="align-middle" />
+            <SyntheticBadge className="align-baseline" />
           </>
         }
       />
@@ -96,28 +97,30 @@ function StartForm({ disabled }: { disabled: boolean }) {
   return (
     <form
       onSubmit={(e) => void submit(e)}
-      className="space-y-4 rounded-xl border border-line bg-panel p-5"
+      className="panel space-y-4 p-4"
       aria-labelledby="start-title"
       noValidate
     >
-      <h2 id="start-title" className="text-sm font-semibold text-ink">
+      <h2 id="start-title" className="panel-title">
         Configure a run
       </h2>
       <fieldset>
         <legend className="text-sm text-ink-muted">Length</legend>
         <div className="mt-1 flex gap-4 text-sm">
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-7 items-center gap-2">
             <input
               type="radio"
+              className="size-4 accent-[var(--color-accent)]"
               name="mode"
               checked={form.mode === 'count'}
               onChange={() => set({ mode: 'count' })}
             />
             Event count
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex min-h-7 items-center gap-2">
             <input
               type="radio"
+              className="size-4 accent-[var(--color-accent)]"
               name="mode"
               checked={form.mode === 'duration'}
               onChange={() => set({ mode: 'duration' })}
@@ -191,7 +194,7 @@ function StartForm({ disabled }: { disabled: boolean }) {
       {error && (
         <p
           role="alert"
-          className="rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad"
+          className="rounded-panel border border-bad bg-[#f6e3e0] px-3 py-2 text-sm text-bad"
         >
           {error}
         </p>
@@ -199,7 +202,7 @@ function StartForm({ disabled }: { disabled: boolean }) {
       {started && (
         <p
           role="status"
-          className="rounded-md border border-ok/40 bg-ok/10 px-3 py-2 text-sm text-ok"
+          className="rounded-panel border border-accent bg-white px-3 py-2 text-sm font-medium text-ok"
         >
           {started}
         </p>
@@ -234,7 +237,7 @@ function NumberField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-describedby={`${id}-hint`}
-        className="field tabular font-mono"
+        className="field reading text-base"
       />
       <span id={`${id}-hint`} className="mt-0.5 block text-xs text-ink-faint">
         {hint}
@@ -259,12 +262,9 @@ function ActiveRunCard({ run }: { run: ActiveRun }) {
   });
 
   return (
-    <section
-      aria-labelledby="active-title"
-      className="space-y-4 rounded-xl border border-line bg-panel p-5"
-    >
+    <section aria-labelledby="active-title" className="panel space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="active-title" className="text-sm font-semibold text-ink">
+        <h2 id="active-title" className="panel-title">
           Run <span className="font-mono">{run.runId ? shortId(run.runId) : '…'}</span>{' '}
           <SyntheticBadge />
         </h2>
@@ -284,7 +284,7 @@ function ActiveRunCard({ run }: { run: ActiveRun }) {
         max={run.requestedEvents}
         unknown={run.processed === null}
       />
-      <dl className="tabular grid grid-cols-2 gap-3 font-mono text-sm sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 border-t border-line pt-3 sm:grid-cols-4">
         <Stat label="Requested">{formatCount(run.requestedEvents)}</Stat>
         <Stat label="Attempted">{formatCount(run.attempted)}</Stat>
         <Stat label="Publish failures">{formatCount(run.failed)}</Stat>
@@ -336,9 +336,9 @@ function Progress({
 }) {
   return (
     <div>
-      <div className="mb-1 flex justify-between text-xs">
+      <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
         <span className="text-ink-muted">{label}</span>
-        <span className="tabular font-mono text-ink">
+        <span className="reading text-lg leading-none text-ink">
           {unknown ? '—' : `${formatCount(value)} / ${formatCount(max)}`}
         </span>
       </div>
@@ -350,8 +350,8 @@ function Progress({
 function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="font-sans text-xs text-ink-muted">{label}</dt>
-      <dd className="text-ink">{children}</dd>
+      <dt className="font-sans text-[13px] text-ink-muted">{label}</dt>
+      <dd className="reading text-xl leading-tight text-ink">{children}</dd>
     </div>
   );
 }
@@ -368,7 +368,7 @@ export function RunResults({ run, reasons }: { run: RunView; reasons: string[] }
           label={result ?? 'Not reconciled'}
         />
       </div>
-      <dl className="tabular grid grid-cols-2 gap-3 font-mono text-sm sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label="Acknowledged">{formatCount(run.acked)}</Stat>
         <Stat label="Failed (definite)">{formatCount(run.failedDefinite)}</Stat>
         <Stat label="Failed (ambiguous)">{formatCount(run.failedAmbiguous)}</Stat>
@@ -400,7 +400,7 @@ function RunHistory() {
 
   return (
     <section aria-labelledby="history-title" className="space-y-3">
-      <h2 id="history-title" className="text-lg font-semibold text-ink">
+      <h2 id="history-title" className="font-din text-xl font-semibold text-ink">
         Run history
       </h2>
       {notice && (
@@ -414,35 +414,27 @@ function RunHistory() {
       )}
       {runs.data?.length === 0 && <EmptyState title="No runs yet" />}
       {runs.data && runs.data.length > 0 && (
-        <div className="relative overflow-x-auto rounded-xl border border-line bg-panel">
-          <table className="w-full min-w-[960px] text-left text-sm">
+        <TableFrame label="Run table" className="panel">
+          <table className="data-table min-w-[1000px]">
             <caption className="sr-only">Simulation runs, newest first (all synthetic)</caption>
-            <thead className="border-b border-line text-xs text-ink-muted">
+            <thead>
               <tr>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Run
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Started
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Config
-                </th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">
+                <th scope="col">Run</th>
+                <th scope="col">Started</th>
+                <th scope="col">Config</th>
+                <th scope="col" className="text-right">
                   Published
                 </th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">
+                <th scope="col" className="text-right">
                   Processed
                 </th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">
+                <th scope="col" className="text-right">
                   Duplicates
                 </th>
-                <th scope="col" className="px-4 py-2 text-right font-medium">
+                <th scope="col" className="text-right">
                   Dead letters
                 </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Reconciliation
-                </th>
+                <th scope="col">Reconciliation</th>
                 <th scope="col" className="px-4 py-2">
                   <span className="sr-only">Actions</span>
                 </th>
@@ -450,17 +442,15 @@ function RunHistory() {
             </thead>
             <tbody>
               {runs.data.map((r) => (
-                <tr key={r.runId} className="border-t border-line/60 hover:bg-panel-raised">
-                  <td className="px-4 py-2 font-mono text-ink">{shortId(r.runId)}</td>
-                  <td className="px-4 py-2 text-xs text-ink-muted">
-                    {formatDateTime(r.startedAt)}
-                  </td>
-                  <td className="px-4 py-2 text-xs text-ink-muted">
+                <tr key={r.runId}>
+                  <td className="font-mono text-ink">{shortId(r.runId)}</td>
+                  <td className="text-xs text-ink-muted">{formatDateTime(r.startedAt)}</td>
+                  <td className="text-xs text-ink-muted">
                     {formatCount(r.requestedEvents)} @ {formatCount(r.ratePerSecond)}/s · seed{' '}
                     {r.seed}
                     {r.eventTypes ? ` · ${r.eventTypes.length} types` : ''} · {humanize(r.status)}
                   </td>
-                  <td className="tabular px-4 py-2 text-right font-mono text-ink">
+                  <td className="reading text-right text-[15px] text-ink">
                     {r.status === 'RUNNING' ? (
                       <span title="Acknowledged counts are stored when publishing ends; see the run card for live progress">
                         —
@@ -469,16 +459,16 @@ function RunHistory() {
                       formatCount(r.acked)
                     )}
                   </td>
-                  <td className="tabular px-4 py-2 text-right font-mono text-ink">
+                  <td className="reading text-right text-[15px] text-ink">
                     {formatCount(r.processed)}
                   </td>
-                  <td className="tabular px-4 py-2 text-right font-mono text-ink">
+                  <td className="reading text-right text-[15px] text-ink">
                     {formatCount(r.duplicatesSuppressed)}
                   </td>
-                  <td className="tabular px-4 py-2 text-right font-mono text-ink">
+                  <td className="reading text-right text-[15px] text-ink">
                     {formatCount(r.deadLetters)}
                   </td>
-                  <td className="px-4 py-2">
+                  <td>
                     <StatusPill
                       tone={
                         r.reconciliationResult === 'PASS'
@@ -490,10 +480,10 @@ function RunHistory() {
                       label={r.reconciliationResult ?? 'Pending'}
                     />
                   </td>
-                  <td className="px-4 py-2 text-right">
+                  <td className="text-right">
                     <button
                       type="button"
-                      className="btn-secondary px-2.5 py-1 text-xs"
+                      className="btn-secondary btn-small"
                       onClick={() => setReconciling(r)}
                     >
                       Reconcile
@@ -503,7 +493,7 @@ function RunHistory() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableFrame>
       )}
       <ConfirmDialog
         open={reconciling !== null}
