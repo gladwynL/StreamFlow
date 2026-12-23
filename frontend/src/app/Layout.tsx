@@ -16,7 +16,7 @@ export function Layout({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <header className="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 border-b border-line-strong bg-rail px-4 sm:px-6 lg:h-screen lg:flex-col lg:flex-nowrap lg:items-stretch lg:border-r lg:border-b-0 lg:px-0">
-        <div className="flex h-13 items-center gap-2 lg:h-auto lg:px-5 lg:pt-6 lg:pb-7">
+        <div className="flex h-13 items-center gap-2 lg:h-auto lg:flex-wrap lg:gap-y-0 lg:pr-2 lg:pl-5 lg:pt-6 lg:pb-7">
           <Logo />
           <span className="font-din text-xl font-semibold">StreamFlow</span>
           <span className="mt-1 text-xs text-ink-muted max-sm:sr-only">local</span>
@@ -127,7 +127,7 @@ export function ConnectionBadge() {
 function OperatorBadge() {
   const { unlocked, lock, requireKey } = useOperator();
   const base =
-    'inline-flex h-8 cursor-pointer items-center justify-center rounded-panel border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-100';
+    'inline-flex min-h-8 cursor-pointer items-center justify-center rounded-panel border px-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-100 lg:py-1 lg:whitespace-normal';
   return unlocked ? (
     <button
       type="button"
